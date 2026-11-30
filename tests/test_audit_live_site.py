@@ -16,6 +16,7 @@ HOME = (b'<meta name="robots" content="noindex,nofollow">'
         b'Local Media AI CVLM Platform LocalAIDevManager '
         + audit.PRODUCT_URL.encode("ascii"))
 CVLM = b'<meta name="robots" content="noindex,nofollow">CVLM Platform'
+PRODUCT = b'<meta name="robots" content="noindex,nofollow">Local Media AI'
 ROBOTS = b'User-agent: *\nDisallow: /\n'
 
 
@@ -27,18 +28,17 @@ class OfflineLiveSiteTests(unittest.TestCase):
             for name, data, ctype in [
                 ("index.html", HOME, "text/html; charset=utf-8"),
                 ("cvlm/index.html", CVLM, "text/html; charset=utf-8"),
+                ("product/index.html", PRODUCT, "text/html; charset=utf-8"),
                 ("robots.txt", ROBOTS, "text/plain; charset=utf-8"),
             ]
         ]
 
     def fake_fetch(self, url, size, label, opener=None):
-        if url == audit.PRODUCT_URL:
-            return b"Product information", {"Content-Type": "text/html"}
         if not url.startswith("https://qa-safe.here.now/"):
             raise AssertionError("Unexpected destination")
         name = url.removeprefix("https://qa-safe.here.now/")
         raw = {"": HOME, "index.html": HOME, "cvlm/": CVLM, "cvlm/index.html": CVLM,
-               "robots.txt": ROBOTS}.get(name)
+               "robots.txt": ROBOTS, "product/": PRODUCT, "product/index.html": PRODUCT}.get(name)
         if raw is None:
             raise AssertionError("Unexpected path")
         return raw, {
@@ -51,7 +51,7 @@ class OfflineLiveSiteTests(unittest.TestCase):
     def test_valid_post_deploy_content_passes(self):
         with patch.object(audit, "fetch", side_effect=self.fake_fetch):
             result = audit.audit("qa-safe", rows=self.rows())
-        self.assertEqual(result["files"], 3)
+        self.assertEqual(result["files"], 4)
         self.assertEqual(result["warnings"], [])
 
     def test_broken_visitor_route_rejected(self):
@@ -105,14 +105,14 @@ class OfflineLiveSiteTests(unittest.TestCase):
             with self.assertRaises(audit.AuditFailure):
                 audit.audit("qa-safe", rows=rows)
 
-    def test_external_site_failure_is_warning(self):
+    def test_internal_product_route_failure_is_blocking(self):
         def unavailable(url, size, label, opener=None):
-            if url == audit.PRODUCT_URL:
+            if url == "https://qa-safe.here.now/product/":
                 raise audit.AuditFailure("test unavailable")
             return self.fake_fetch(url, size, label, opener)
         with patch.object(audit, "fetch", side_effect=unavailable):
-            result = audit.audit("qa-safe", rows=self.rows())
-        self.assertTrue(any("NOT VERIFIED" in w for w in result["warnings"]))
+            with self.assertRaises(audit.AuditFailure):
+                audit.audit("qa-safe", rows=self.rows())
 
     def test_missing_response_security_headers_warns(self):
         def headers_missing(url, size, label, opener=None):

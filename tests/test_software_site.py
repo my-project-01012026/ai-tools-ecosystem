@@ -57,8 +57,10 @@ class SoftwarePortfolioChecks(unittest.TestCase):
             self.assertTrue(parser.styles,filename)
             self.assertEqual(parser.styles[0].get("integrity"),sri,filename)
             for href in parser.hrefs:
-                if href.startswith("https://"):
-                    self.assertTrue(href.startswith("https://local-media-ai-community.cheekysloth259.chatgpt.site/"),(filename,href))
+                if href.startswith("mailto:"):
+                    self.assertEqual(href,"mailto:aitools.ecosystem@gmail.com",(filename,href))
+                elif href.startswith("https://"):
+                    self.fail("Unapproved external URL: "+filename+" "+href)
                 elif href.startswith("/"):
                     path=href.split("#",1)[0].split("?",1)[0]
                     item=(path.lstrip("/")+"index.html") if path.endswith("/") else path.lstrip("/")
@@ -73,7 +75,20 @@ class SoftwarePortfolioChecks(unittest.TestCase):
             html=(ROOT/name).read_text(encoding="utf-8")
             for product in ("Local Media AI","CVLM Platform","LocalAIDevManager"):
                 self.assertIn("<h3>"+product+"</h3>",html,(name,product))
-            self.assertIn("https://local-media-ai-community.cheekysloth259.chatgpt.site/",html,name)
+            self.assertIn('href="/ru/product/"' if lang=="ru" else 'href="/product/"',html,name)
+            self.assertNotIn("chatgpt.site",html,name)
+    def test_contact_and_release_positioning(self):
+        for prefix in ("", "ru/"):
+            partner=(ROOT/(prefix+"partners/index.html")).read_text(encoding="utf-8")
+            product=(ROOT/(prefix+"product/index.html")).read_text(encoding="utf-8")
+            self.assertIn('href="mailto:aitools.ecosystem@gmail.com"',partner)
+            self.assertNotIn("Community and Pro",product)
+            self.assertNotIn("Community 1.0 планируется",product)
+            self.assertIn("cooperation-grid",partner)
+            self.assertIn('id="contact"',partner)
+        for name in self.files:
+            if name.endswith(".html"):
+                self.assertNotIn("chatgpt.site",(ROOT/name).read_text(encoding="utf-8"),name)
     def test_status_is_consistent(self):
         data=json.loads((ROOT/"data/status.json").read_text(encoding="utf-8"))
         self.assertEqual(len(data["products"]),3)

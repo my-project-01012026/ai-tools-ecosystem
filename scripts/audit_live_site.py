@@ -17,9 +17,8 @@ from publish_herenow import inventory
 
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,100}\Z")
 PATH_RE = re.compile(r"[A-Za-z0-9._/-]+\Z")
-PRODUCT_URL = "https://local-media-ai-community.cheekysloth259.chatgpt.site/en/"
+PRODUCT_URL = "/product/"
 PRODUCTS = ("Local Media AI", "CVLM Platform", "LocalAIDevManager")
-MAX_EXTERNAL_BYTES = 1_000_000
 
 
 class AuditFailure(Exception):
@@ -92,7 +91,7 @@ def audit(slug, rows=None, opener=None):
                 if product.encode("utf-8") not in data:
                     raise AuditFailure("Missing product on homepage: " + product)
             if PRODUCT_URL.encode("ascii") not in data:
-                raise AuditFailure("Local Media AI outbound link changed")
+                raise AuditFailure("Local Media AI internal product link changed")
         checked[name] = data
 
     # The public root must resolve to the same approved homepage.
@@ -119,12 +118,9 @@ def audit(slug, rows=None, opener=None):
         if not root_headers.get(header):
             warnings.append("Missing live HTTP header: " + header)
 
-    # External information site is owned/served separately: inability to fetch
-    # must be reported, not silently treated as verified.
-    try:
-        fetch(PRODUCT_URL, MAX_EXTERNAL_BYTES, "Local Media AI external information site", opener)
-    except AuditFailure:
-        warnings.append("Local Media AI external link live response NOT VERIFIED")
+    # Verify the internal product route as part of the approved inventory.
+    if "product/index.html" not in checked:
+        raise AuditFailure("Internal product page missing from approved inventory")
 
     return {"url": origin, "files": len(rows), "warnings": warnings}
 
