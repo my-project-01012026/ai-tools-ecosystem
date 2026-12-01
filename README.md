@@ -32,3 +32,5 @@ The existing Cloudflare build command applies a bounded SEO overlay only when CF
 ## Google Search Console ownership
 
 The owner-provided public HTML verification file is kept byte-for-byte in cloudflare/google9ed16efb306c81e8.html. Only the Cloudflare production build publishes it at the site root; preview and here.now outputs retain their existing inventory. The proof is not a sitemap page. Keep it for periodic Google ownership checks. Verify the published file and complete ownership confirmation in Search Console before submitting the sitemap.
+
+A second owner-provided Google verification file, cloudflare/google366568c9d861c1b0.html, is also published at the production root and pinned by SHA-256. Retain both files; neither is listed in the sitemap. The additional account must independently complete Google verification. Preview and here.now outputs are unchanged.

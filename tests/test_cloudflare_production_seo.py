@@ -24,6 +24,7 @@ class ProductionSEO(unittest.TestCase):
             self.assertEqual(pack.build(), 33)
         self.assertFalse((pack.BUILD_DIR / "sitemap.xml").exists())
         self.assertFalse((pack.BUILD_DIR / pack.GOOGLE_VERIFICATION.name).exists())
+        self.assertFalse((pack.BUILD_DIR / pack.GOOGLE_VERIFICATION_SECOND.name).exists())
         self.assertIn(b"X-Robots-Tag: noindex", (pack.BUILD_DIR / "_headers").read_bytes())
         for row in inventory():
             self.assertEqual(hashlib.sha256((pack.BUILD_DIR / row["path"]).read_bytes()).hexdigest(), row["hash"])
@@ -31,10 +32,13 @@ class ProductionSEO(unittest.TestCase):
     def test_production(self):
         with patch.dict(os.environ, {"CF_PAGES":"1","CF_PAGES_BRANCH":"main"}, clear=True):
             self.assertEqual(pack.build(), 33)
-        self.assertEqual(len(list(p for p in pack.BUILD_DIR.rglob("*") if p.is_file())),36)
+        self.assertEqual(len(list(p for p in pack.BUILD_DIR.rglob("*") if p.is_file())),37)
         proof = (pack.BUILD_DIR / pack.GOOGLE_VERIFICATION.name).read_bytes()
         self.assertEqual(proof, pack.GOOGLE_VERIFICATION.read_bytes())
         self.assertEqual(hashlib.sha256(proof).hexdigest(), pack.GOOGLE_VERIFICATION_SHA256)
+        second = (pack.BUILD_DIR / pack.GOOGLE_VERIFICATION_SECOND.name).read_bytes()
+        self.assertEqual(second, pack.GOOGLE_VERIFICATION_SECOND.read_bytes())
+        self.assertEqual(hashlib.sha256(second).hexdigest(), pack.GOOGLE_VERIFICATION_SECOND_SHA256)
         self.assertEqual((pack.BUILD_DIR / "_headers").read_bytes(), pack.HEADERS.read_bytes().replace(seo.OLD_HEADER.encode(),b"",1))
         self.assertEqual((pack.BUILD_DIR / "robots.txt").read_bytes(),seo.ROBOTS)
         urls = [n.text for n in ET.fromstring((pack.BUILD_DIR / "sitemap.xml").read_bytes()).iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
@@ -60,6 +64,12 @@ class ProductionSEO(unittest.TestCase):
         with patch.object(pack, "GOOGLE_VERIFICATION_SHA256", "0" * 64):
             with self.assertRaises(pack.UnsafeBundle):
                 pack.verification_bytes()
+
+    def test_second_verification_tamper_rejected(self):
+        with patch.object(pack, "GOOGLE_VERIFICATION_SECOND_SHA256", "0" * 64):
+            with patch.dict(os.environ, {"CF_PAGES":"1","CF_PAGES_BRANCH":"main"}, clear=True):
+                with self.assertRaises(pack.UnsafeBundle):
+                    pack.build()
 
     def test_fail_closed(self):
         with self.assertRaises(ValueError):
