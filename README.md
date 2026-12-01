@@ -28,3 +28,7 @@ Updated 2026-11-30. Standalone V4.8 publication not verified; portfolio links te
 ## Cloudflare production SEO
 
 The existing Cloudflare build command applies a bounded SEO overlay only when CF_PAGES=1 and CF_PAGES_BRANCH=main. The frozen source inventory, here.now staging policy, preview noindex, CSP and no-download release state remain unchanged. The 16 EN/RU public pages are eligible for indexing; draft locales and 404 retain HTML noindex. The production build emits robots.txt and sitemap.xml. Verify production after reviewed merge with `python scripts/audit_cloudflare_pages.py --host ai-tools-ecosystem.pages.dev --production`. Actual indexing is not guaranteed. Do not merge until CI and owner review pass.
+
+## Google Search Console ownership
+
+The owner-provided public HTML verification file is kept byte-for-byte in cloudflare/google9ed16efb306c81e8.html. Only the Cloudflare production build publishes it at the site root; preview and here.now outputs retain their existing inventory. The proof is not a sitemap page. Keep it for periodic Google ownership checks. Verify the published file and complete ownership confirmation in Search Console before submitting the sitemap.
