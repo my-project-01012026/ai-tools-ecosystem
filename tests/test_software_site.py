@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "scripts" / "SITE_SHA256SUMS.txt"
+PRODUCT_URLS = {"product/index.html":"https://local-media-ai-community.pages.dev/en/", "ru/product/index.html":"https://local-media-ai-community.pages.dev/"}
 class Parser(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -51,29 +52,49 @@ class SoftwarePortfolioChecks(unittest.TestCase):
             html=(ROOT/filename).read_text(encoding="utf-8")
             self.assertIn('<meta name="robots" content="noindex,nofollow"',html,filename)
             self.assertIn('Content-Security-Policy',html,filename)
-            self.assertNotRegex(html,re.compile(r"(?i)\\bsolana\\b|\\btokenomics\\b|\\braydium\\b|токен|криптовалют",re.UNICODE),filename)
+            self.assertNotRegex(html,re.compile(r"\bsolana\b|\btokenomics\b|\braydium\b|токен|криптовалют",re.I),filename)
             parser=Parser();parser.feed(html)
             self.assertFalse(parser.scripts,filename)
             self.assertTrue(parser.styles,filename)
             self.assertEqual(parser.styles[0].get("integrity"),sri,filename)
             for href in parser.hrefs:
-                if href.startswith("https://"):
-                    self.assertTrue(href.startswith("https://local-media-ai-community.cheekysloth259.chatgpt.site/"),(filename,href))
+                if href.startswith("mailto:"):
+                    self.assertEqual(href,"mailto:aitools.ecosystem@gmail.com",(filename,href))
+                elif href.startswith("https://"):
+                    self.assertEqual(href,PRODUCT_URLS.get(filename),(filename,href))
                 elif href.startswith("/"):
                     path=href.split("#",1)[0].split("?",1)[0]
                     item=(path.lstrip("/")+"index.html") if path.endswith("/") else path.lstrip("/")
                     self.assertIn(item,self.files,(filename,href))
+                    if '#' in href:
+                        target=Parser();target.feed((ROOT/item).read_text(encoding='utf-8'));self.assertIn(href.split('#',1)[1],target.ids,(filename,href))
                 elif href.startswith("#"):
                     self.assertIn(href[1:],parser.ids,(filename,href))
                 else:
                     self.fail("unexpected URL: "+filename+" "+href)
+            if filename in PRODUCT_URLS:
+                self.assertIn(PRODUCT_URLS[filename],parser.hrefs,filename)
     def test_all_homepages_explain_three_products(self):
         for lang in ("en","ru","es","pt-BR","ja","ko","hi","uk","th","id","vi","tr"):
             name="index.html" if lang=="en" else lang+"/index.html"
             html=(ROOT/name).read_text(encoding="utf-8")
             for product in ("Local Media AI","CVLM Platform","LocalAIDevManager"):
                 self.assertIn("<h3>"+product+"</h3>",html,(name,product))
-            self.assertIn("https://local-media-ai-community.cheekysloth259.chatgpt.site/",html,name)
+            self.assertIn('href="/ru/product/"' if lang=="ru" else 'href="/product/"',html,name)
+            self.assertNotIn("chatgpt.site",html,name)
+    def test_contact_and_release_positioning(self):
+        for prefix in ("", "ru/"):
+            partner=(ROOT/(prefix+"partners/index.html")).read_text(encoding="utf-8")
+            product=(ROOT/(prefix+"product/index.html")).read_text(encoding="utf-8")
+            self.assertIn('href="mailto:aitools.ecosystem@gmail.com"',partner)
+            self.assertNotIn("Community and Pro",product)
+            self.assertNotIn("Community 1.0 планируется",product)
+            self.assertIn("cooperation-grid",partner)
+            self.assertIn('id="contact"',partner)
+            self.assertIn('20+',product)
+        for name in self.files:
+            if name.endswith(".html"):
+                self.assertNotIn("chatgpt.site",(ROOT/name).read_text(encoding="utf-8"),name)
     def test_status_is_consistent(self):
         data=json.loads((ROOT/"data/status.json").read_text(encoding="utf-8"))
         self.assertEqual(len(data["products"]),3)

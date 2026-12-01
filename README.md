@@ -6,7 +6,7 @@ Independent founder-led AI software projects. This public repository contains th
 
 | Product | Stage | Details |
 | --- | --- | --- |
-| Local Media AI | Prototype under testing; public software release HOLD | [EN](/product/) · [RU](/ru/product/) · [separate information website](https://local-media-ai-community.cheekysloth259.chatgpt.site/en/) |
+| Local Media AI | Prototype under testing; public software release HOLD | [EN](/product/) · [RU](/ru/product/) · [updated product information](/product/) |
 | CVLM Platform | Concept/design; no publicly verified release | [EN](/cvlm/) · [RU](/ru/cvlm/) |
 | LocalAIDevManager | Concept/design; no publicly verified release | [EN](/localaidevmanager/) · [RU](/ru/localaidevmanager/) |
 
@@ -23,4 +23,4 @@ See [/status/](/status/), [/partners/](/partners/) and [/docs/](/docs/). Homepag
 
 No source code rights are granted merely because this repository is public. Program licensing remains subject to separate component review.
 
-Updated 2026-11-23. All changes in this branch should be reviewed and pass CI before merge or production deployment.
+Updated 2026-11-30. Standalone V4.8 publication not verified; portfolio links temporarily use internal product pages. Project contact: aitools.ecosystem@gmail.com (delivery verification pending). All changes in this branch should be reviewed and pass CI before merge or production deployment.

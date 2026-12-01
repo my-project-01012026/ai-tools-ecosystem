@@ -1,3 +1,2 @@
 User-agent: *
 Disallow: /
-# PRELAUNCH: no indexing until live deployment and language review.
