@@ -13,6 +13,7 @@ GOOGLE_VERIFICATION = ROOT / "cloudflare" / "google9ed16efb306c81e8.html"
 GOOGLE_VERIFICATION_SHA256 = "96e1ea1922ee5d07fe12276710075c583b1f89303ea73c88d01e46b99d143479"
 GOOGLE_VERIFICATION_SECOND = ROOT / "cloudflare" / "google366568c9d861c1b0.html"
 GOOGLE_VERIFICATION_SECOND_SHA256 = "dbac2b6b57c0af68cd49a9523c60332de32ebba62224c1fc23ed75cadca30697"
+INDEXNOW_KEY = "9e5dcdc461534ebe9406fb6faf824eab"  # Public host proof, not an account credential.
 sys.path.insert(0, str(ROOT / "scripts"))
 from publish_herenow import inventory
 import cloudflare_production_seo as seo
@@ -86,8 +87,9 @@ def build():
         seo.apply(BUILD_DIR, expected)
         (BUILD_DIR / GOOGLE_VERIFICATION.name).write_bytes(proof)
         (BUILD_DIR / GOOGLE_VERIFICATION_SECOND.name).write_bytes(second_proof)
+        (BUILD_DIR / (INDEXNOW_KEY + '.txt')).write_bytes(INDEXNOW_KEY.encode('ascii'))
         final = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob('*') if p.is_file()}
-        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name, GOOGLE_VERIFICATION_SECOND.name}:
+        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name, GOOGLE_VERIFICATION_SECOND.name, INDEXNOW_KEY + '.txt'}:
             raise UnsafeBundle('Unexpected production output')
     return len(rows)
 
