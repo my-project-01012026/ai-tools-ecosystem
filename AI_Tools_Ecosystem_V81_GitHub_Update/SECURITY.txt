@@ -1,0 +1,4 @@
+AI Tools Ecosystem is an informational static software portfolio.
+Report suspected vulnerabilities to the repository owner using an established private channel.
+Never share passwords, private keys or confidential media through public issues.
+Deployment and software-release security checks remain separate.
