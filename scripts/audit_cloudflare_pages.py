@@ -8,6 +8,8 @@ import sys
 import urllib.error
 import urllib.request
 from publish_herenow import inventory
+from pathlib import Path
+import cloudflare_production_seo as seo
 
 HOST = re.compile(r"(?:[a-z0-9][a-z0-9-]{0,62}\.)?[a-z0-9][a-z0-9-]{0,62}\.pages\.dev\Z")
 RETIRED = ("/token/", "/ru/token/", "/data/tokenomics.json", "/assets/app.js")
@@ -42,7 +44,7 @@ def fetch(host, path, limit):
     except (OSError, urllib.error.URLError, TimeoutError):
         raise AuditError("Request unavailable or redirected: " + path) from None
 
-def check_headers(headers):
+def check_headers(headers, expect_noindex=True):
     hsts = headers.get("Strict-Transport-Security", "")
     age = re.search(r"(?:^|;)\s*max-age=(\d+)(?:;|$)", hsts, re.I)
     if not age or int(age.group(1)) < 31536000:
@@ -53,8 +55,11 @@ def check_headers(headers):
         raise AuditError("CSP response header missing or weakened")
     if headers.get("X-Content-Type-Options", "").lower() != "nosniff":
         raise AuditError("X-Content-Type-Options missing")
-    if "noindex" not in headers.get("X-Robots-Tag", "").lower():
+    value = headers.get("X-Robots-Tag", "").lower()
+    if expect_noindex and "noindex" not in value:
         raise AuditError("Staging noindex header missing")
+    if not expect_noindex and ("noindex" in value or "none" in value):
+        raise AuditError("Production indexing blocked")
 
 def audit(host, request=fetch, rows=None):
     if not isinstance(host, str) or not HOST.fullmatch(host):
@@ -86,12 +91,38 @@ def audit(host, request=fetch, rows=None):
             raise AuditError("Retired token path accessible: " + route)
     return len(rows), len(RETIRED)
 
+def audit_production(host, request=fetch):
+    if host != "ai-tools-ecosystem.pages.dev":
+        raise AuditError("Production audit restricted to canonical host")
+    root = Path(__file__).resolve().parents[1]
+    rows = inventory()
+    for row in rows:
+        name = row["path"]
+        route = "/404" if name == "404.html" else "/" + (name[:-len("index.html")] if name.endswith("index.html") else name)
+        expected = seo.render(name, (root / name).read_bytes())
+        status, data, headers = request(host, route, max(len(expected),100000))
+        if status != 200 or data != expected:
+            raise AuditError("Production content differs: " + route)
+        if name.endswith(".html"):
+            check_headers(headers, expect_noindex=False)
+    expected = seo.sitemap()
+    status, data, headers = request(host, "/sitemap.xml", 100000)
+    if status != 200 or data != expected:
+        raise AuditError("Production sitemap differs")
+    check_headers(headers, expect_noindex=False)
+    for route in RETIRED:
+        status, data, headers = request(host, route, 100000)
+        if status != 404 or b"Page not found" not in data:
+            raise AuditError("Retired token path accessible: " + route)
+    return len(rows) + 1, len(RETIRED)
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--host", required=True, help="Actual project.pages.dev URL hostname, no scheme")
+    p.add_argument("--production", action="store_true", help="Audit SEO output on canonical production host")
     a = p.parse_args()
     try:
-        count, removed = audit(a.host)
+        count, removed = audit_production(a.host) if a.production else audit(a.host)
         print("CLOUDFLARE LIVE PASS:", count, "site resources;", removed, "retired routes")
         return 0
     except (OSError, ValueError, AuditError) as e:

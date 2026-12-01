@@ -24,3 +24,7 @@ See [/status/](/status/), [/partners/](/partners/) and [/docs/](/docs/). Homepag
 No source code rights are granted merely because this repository is public. Program licensing remains subject to separate component review.
 
 Updated 2026-11-30. Standalone V4.8 publication not verified; portfolio links temporarily use internal product pages. Project contact: aitools.ecosystem@gmail.com (delivery verification pending). All changes in this branch should be reviewed and pass CI before merge or production deployment.
+
+## Cloudflare production SEO
+
+The existing Cloudflare build command applies a bounded SEO overlay only when CF_PAGES=1 and CF_PAGES_BRANCH=main. The frozen source inventory, here.now staging policy, preview noindex, CSP and no-download release state remain unchanged. The 16 EN/RU public pages are eligible for indexing; draft locales and 404 retain HTML noindex. The production build emits robots.txt and sitemap.xml. Verify production after reviewed merge with `python scripts/audit_cloudflare_pages.py --host ai-tools-ecosystem.pages.dev --production`. Actual indexing is not guaranteed. Do not merge until CI and owner review pass.
