@@ -14,6 +14,8 @@ GOOGLE_VERIFICATION_SHA256 = "96e1ea1922ee5d07fe12276710075c583b1f89303ea73c88d0
 GOOGLE_VERIFICATION_SECOND = ROOT / "cloudflare" / "google366568c9d861c1b0.html"
 GOOGLE_VERIFICATION_SECOND_SHA256 = "dbac2b6b57c0af68cd49a9523c60332de32ebba62224c1fc23ed75cadca30697"
 INDEXNOW_KEY = "9e5dcdc461534ebe9406fb6faf824eab"  # Public host proof, not an account credential.
+YANDEX_VERIFICATION = ROOT / "cloudflare" / "yandex_3edefaef209a9918.html"
+YANDEX_VERIFICATION_SHA256 = "9714a2ff74399bc6b89d3f9fcf1da58101336d08b3c5efdf1d0f780d3fa5632d"
 sys.path.insert(0, str(ROOT / "scripts"))
 from publish_herenow import inventory
 import cloudflare_production_seo as seo
@@ -41,10 +43,10 @@ def verification_bytes(path=None, digest=None):
     path = GOOGLE_VERIFICATION if path is None else path
     digest = GOOGLE_VERIFICATION_SHA256 if digest is None else digest
     if path.is_symlink() or not path.is_file():
-        raise UnsafeBundle("Missing or unsafe Google verification file")
+        raise UnsafeBundle("Missing or unsafe ownership verification file")
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
-        raise UnsafeBundle("Google verification file differs from approved bytes")
+        raise UnsafeBundle("Ownership verification file differs from approved bytes")
     return raw
 
 def build():
@@ -84,12 +86,14 @@ def build():
     if seo.is_production():
         proof = verification_bytes()
         second_proof = verification_bytes(GOOGLE_VERIFICATION_SECOND, GOOGLE_VERIFICATION_SECOND_SHA256)
+        yandex_proof = verification_bytes(YANDEX_VERIFICATION, YANDEX_VERIFICATION_SHA256)
         seo.apply(BUILD_DIR, expected)
         (BUILD_DIR / GOOGLE_VERIFICATION.name).write_bytes(proof)
         (BUILD_DIR / GOOGLE_VERIFICATION_SECOND.name).write_bytes(second_proof)
         (BUILD_DIR / (INDEXNOW_KEY + '.txt')).write_bytes(INDEXNOW_KEY.encode('ascii'))
+        (BUILD_DIR / YANDEX_VERIFICATION.name).write_bytes(yandex_proof)
         final = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob('*') if p.is_file()}
-        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name, GOOGLE_VERIFICATION_SECOND.name, INDEXNOW_KEY + '.txt'}:
+        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name, GOOGLE_VERIFICATION_SECOND.name, INDEXNOW_KEY + '.txt', YANDEX_VERIFICATION.name}:
             raise UnsafeBundle('Unexpected production output')
     return len(rows)
 

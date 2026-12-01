@@ -38,3 +38,7 @@ A second owner-provided Google verification file, cloudflare/google366568c9d861c
 ## IndexNow public host proof
 
 Production emits 9e5dcdc461534ebe9406fb6faf824eab.txt containing the public IndexNow host verification key; staging and here.now remain unchanged. This is not an account credential. After successful deployment, verify the public key URL and submit only new or modified canonical URLs from the production sitemap to the official IndexNow endpoint. No network requests or submissions are made by the build. Google Search Console is separate. Do not submit preview, draft locale or retired routes.
+
+## Yandex Webmaster ownership
+
+The owner-provided file cloudflare/yandex_3edefaef209a9918.html is pinned by SHA-256 and copied byte-for-byte to the Cloudflare production root only. Existing Google proofs, IndexNow, sitemap and staging inventory are preserved. Keep the proof for subsequent ownership checks. Confirm ownership in Yandex Webmaster after reviewed deployment; do not add verification files to the sitemap.
