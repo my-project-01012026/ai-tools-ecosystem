@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_DIR = ROOT / "dist-cloudflare"
 HEADERS = ROOT / "cloudflare" / "_headers"
+GOOGLE_VERIFICATION = ROOT / "cloudflare" / "google9ed16efb306c81e8.html"
+GOOGLE_VERIFICATION_SHA256 = "96e1ea1922ee5d07fe12276710075c583b1f89303ea73c88d01e46b99d143479"
 sys.path.insert(0, str(ROOT / "scripts"))
 from publish_herenow import inventory
 import cloudflare_production_seo as seo
@@ -31,6 +33,14 @@ def verify_headers(content):
     other = [x for x in content.splitlines() if x and not x.startswith("#")]
     if any(not x.startswith("  ") for x in other[1:]):
         raise UnsafeBundle("Unexpected _headers rule")
+
+def verification_bytes():
+    if GOOGLE_VERIFICATION.is_symlink() or not GOOGLE_VERIFICATION.is_file():
+        raise UnsafeBundle("Missing or unsafe Google verification file")
+    raw = GOOGLE_VERIFICATION.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != GOOGLE_VERIFICATION_SHA256:
+        raise UnsafeBundle("Google verification file differs from approved bytes")
+    return raw
 
 def build():
     rows = inventory()  # SHA-256, symlinks, exact 33-file inventory, validated before deletion
@@ -67,9 +77,11 @@ def build():
     if actual != expected | {"_headers"}:
         raise UnsafeBundle("Unexpected generated file")
     if seo.is_production():
+        proof = verification_bytes()
         seo.apply(BUILD_DIR, expected)
+        (BUILD_DIR / GOOGLE_VERIFICATION.name).write_bytes(proof)
         final = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob('*') if p.is_file()}
-        if final != expected | {'_headers', 'sitemap.xml'}:
+        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name}:
             raise UnsafeBundle('Unexpected production output')
     return len(rows)
 
