@@ -26,6 +26,7 @@ class ProductionSEO(unittest.TestCase):
         self.assertFalse((pack.BUILD_DIR / pack.GOOGLE_VERIFICATION.name).exists())
         self.assertFalse((pack.BUILD_DIR / pack.GOOGLE_VERIFICATION_SECOND.name).exists())
         self.assertFalse((pack.BUILD_DIR / (pack.INDEXNOW_KEY + ".txt")).exists())
+        self.assertFalse((pack.BUILD_DIR / pack.YANDEX_VERIFICATION.name).exists())
         self.assertIn(b"X-Robots-Tag: noindex", (pack.BUILD_DIR / "_headers").read_bytes())
         for row in inventory():
             self.assertEqual(hashlib.sha256((pack.BUILD_DIR / row["path"]).read_bytes()).hexdigest(), row["hash"])
@@ -33,7 +34,10 @@ class ProductionSEO(unittest.TestCase):
     def test_production(self):
         with patch.dict(os.environ, {"CF_PAGES":"1","CF_PAGES_BRANCH":"main"}, clear=True):
             self.assertEqual(pack.build(), 33)
-        self.assertEqual(len(list(p for p in pack.BUILD_DIR.rglob("*") if p.is_file())),38)
+        self.assertEqual(len(list(p for p in pack.BUILD_DIR.rglob("*") if p.is_file())),39)
+        yandex = (pack.BUILD_DIR / pack.YANDEX_VERIFICATION.name).read_bytes()
+        self.assertEqual(yandex, pack.YANDEX_VERIFICATION.read_bytes())
+        self.assertEqual(hashlib.sha256(yandex).hexdigest(), pack.YANDEX_VERIFICATION_SHA256)
         self.assertRegex(pack.INDEXNOW_KEY, r"^[0-9a-f]{32}$")
         self.assertEqual((pack.BUILD_DIR / (pack.INDEXNOW_KEY + ".txt")).read_bytes(), pack.INDEXNOW_KEY.encode("ascii"))
         proof = (pack.BUILD_DIR / pack.GOOGLE_VERIFICATION.name).read_bytes()
@@ -70,6 +74,12 @@ class ProductionSEO(unittest.TestCase):
 
     def test_second_verification_tamper_rejected(self):
         with patch.object(pack, "GOOGLE_VERIFICATION_SECOND_SHA256", "0" * 64):
+            with patch.dict(os.environ, {"CF_PAGES":"1","CF_PAGES_BRANCH":"main"}, clear=True):
+                with self.assertRaises(pack.UnsafeBundle):
+                    pack.build()
+
+    def test_yandex_verification_tamper_rejected(self):
+        with patch.object(pack, "YANDEX_VERIFICATION_SHA256", "0" * 64):
             with patch.dict(os.environ, {"CF_PAGES":"1","CF_PAGES_BRANCH":"main"}, clear=True):
                 with self.assertRaises(pack.UnsafeBundle):
                     pack.build()
