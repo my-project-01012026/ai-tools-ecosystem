@@ -11,6 +11,8 @@ BUILD_DIR = ROOT / "dist-cloudflare"
 HEADERS = ROOT / "cloudflare" / "_headers"
 GOOGLE_VERIFICATION = ROOT / "cloudflare" / "google9ed16efb306c81e8.html"
 GOOGLE_VERIFICATION_SHA256 = "96e1ea1922ee5d07fe12276710075c583b1f89303ea73c88d01e46b99d143479"
+GOOGLE_VERIFICATION_SECOND = ROOT / "cloudflare" / "google366568c9d861c1b0.html"
+GOOGLE_VERIFICATION_SECOND_SHA256 = "dbac2b6b57c0af68cd49a9523c60332de32ebba62224c1fc23ed75cadca30697"
 sys.path.insert(0, str(ROOT / "scripts"))
 from publish_herenow import inventory
 import cloudflare_production_seo as seo
@@ -34,11 +36,13 @@ def verify_headers(content):
     if any(not x.startswith("  ") for x in other[1:]):
         raise UnsafeBundle("Unexpected _headers rule")
 
-def verification_bytes():
-    if GOOGLE_VERIFICATION.is_symlink() or not GOOGLE_VERIFICATION.is_file():
+def verification_bytes(path=None, digest=None):
+    path = GOOGLE_VERIFICATION if path is None else path
+    digest = GOOGLE_VERIFICATION_SHA256 if digest is None else digest
+    if path.is_symlink() or not path.is_file():
         raise UnsafeBundle("Missing or unsafe Google verification file")
-    raw = GOOGLE_VERIFICATION.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != GOOGLE_VERIFICATION_SHA256:
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise UnsafeBundle("Google verification file differs from approved bytes")
     return raw
 
@@ -78,10 +82,12 @@ def build():
         raise UnsafeBundle("Unexpected generated file")
     if seo.is_production():
         proof = verification_bytes()
+        second_proof = verification_bytes(GOOGLE_VERIFICATION_SECOND, GOOGLE_VERIFICATION_SECOND_SHA256)
         seo.apply(BUILD_DIR, expected)
         (BUILD_DIR / GOOGLE_VERIFICATION.name).write_bytes(proof)
+        (BUILD_DIR / GOOGLE_VERIFICATION_SECOND.name).write_bytes(second_proof)
         final = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob('*') if p.is_file()}
-        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name}:
+        if final != expected | {'_headers', 'sitemap.xml', GOOGLE_VERIFICATION.name, GOOGLE_VERIFICATION_SECOND.name}:
             raise UnsafeBundle('Unexpected production output')
     return len(rows)
 
