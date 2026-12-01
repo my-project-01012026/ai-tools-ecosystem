@@ -11,6 +11,7 @@ BUILD_DIR = ROOT / "dist-cloudflare"
 HEADERS = ROOT / "cloudflare" / "_headers"
 sys.path.insert(0, str(ROOT / "scripts"))
 from publish_herenow import inventory
+import cloudflare_production_seo as seo
 
 class UnsafeBundle(ValueError):
     pass
@@ -65,12 +66,17 @@ def build():
     actual = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob("*") if p.is_file()}
     if actual != expected | {"_headers"}:
         raise UnsafeBundle("Unexpected generated file")
+    if seo.is_production():
+        seo.apply(BUILD_DIR, expected)
+        final = {p.relative_to(BUILD_DIR).as_posix() for p in BUILD_DIR.rglob('*') if p.is_file()}
+        if final != expected | {'_headers', 'sitemap.xml'}:
+            raise UnsafeBundle('Unexpected production output')
     return len(rows)
 
 if __name__ == "__main__":
     try:
         count = build()
-        print("CLOUDFLARE BUNDLE PASS:", count, "verified site files + _headers")
+        print("CLOUDFLARE BUNDLE PASS:", count, "verified source files + _headers; production SEO:", seo.is_production())
         print("NO DEPLOYMENT OR NETWORK ACTION PERFORMED")
     except (OSError, ValueError) as exc:
         print("CLOUDFLARE BUNDLE BLOCKED:", type(exc).__name__, file=sys.stderr)
